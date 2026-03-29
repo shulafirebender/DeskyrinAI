@@ -1,29 +1,28 @@
-from fastapi import FastAPI
-from ai_engine import analyze_motivation
-from pre_checker import check_eligibility
-from scorer import calculate_final_score
+from fastapi import FastAPI, UploadFile
+from validators import check_eligibility
+from ai_processor import analyze_video_content
+from scorer import get_final_ranking
 
 app = FastAPI()
 
-@app.post("/process_candidate")
-async def process_candidate(candidate_data: dict, weights: dict):
-    eligibility = check_eligibility(candidate_data)
-    if not eligibility['is_eligible']:
-        return {"status": "Rejected", "reason": eligibility['reason']}
-
-    ai_results = analyze_motivation(candidate_data['essay_text'])
+@app.post("/evaluate")
+async def evaluate_candidate(payload: dict):
+    eligibility = check_eligibility(payload)
+    if eligibility['status'] == "Ineligible":
+        return {"verdict": "Reject", "reason": eligibility['reasons']}
     
-    all_scores = {
-        "gpa": candidate_data['gpa'] * 2.5,
-        "motivation": ai_results['motivation_score'],
-        "skills": 7
-    }
-
-    final_score, recommendation = calculate_final_score(all_scores, weights)
-
+    ai_metrics = analyze_video_content(payload['video_text'])
+    
+    final_score, category = get_final_ranking(
+        ai_metrics, 
+        payload['ielts_score'], 
+        payload['personality_test_score']
+    )
+    
     return {
-        "full_name": candidate_data['name'],
-        "final_score": final_score,
-        "recommendation": recommendation,
-        "ai_details": ai_results['analysis']
+        "candidate": payload['name'],
+        "total_score": final_score,
+        "category": category,
+        "eligibility_reasons": eligibility['reasons'],
+        "ai_analysis": ai_metrics['summary']
     }
