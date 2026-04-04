@@ -2,3 +2,9 @@ fastapi
 uvicorn
 requests
 pydantic
+PyPDF2
+streamlit
+mysql-connector-python
+pyzbar
+opencv-python
+mysql.connector
